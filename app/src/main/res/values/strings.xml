@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">CallFilter</string>
+    <string name="app_name">CallGate</string>
     <string name="offline_badge">100% Offline</string>
 
     <string name="status_active_title">Protection Active</string>
@@ -12,7 +12,7 @@
     <string name="status_paused_until_off">Stays paused until turned off</string>
 
     <string name="status_setup_title">Setup Required</string>
-    <string name="status_setup_subtitle">Grant the required permissions below so CallFilter can screen incoming calls.</string>
+    <string name="status_setup_subtitle">Grant the required permissions below so CallGate can screen incoming calls.</string>
 
     <string name="override_title">Allow Unknown Calls</string>
     <string name="override_subtitle">Useful when expecting deliveries, ride-hailing drivers, or support callbacks.</string>
@@ -27,7 +27,7 @@
 
     <string name="perm_role_title">Default Caller ID &amp; Spam App</string>
     <string name="perm_role_desc_granted">System call screening role is active.</string>
-    <string name="perm_role_desc_missing">Required so Android routes incoming calls through CallFilter.</string>
+    <string name="perm_role_desc_missing">Required so Android routes incoming calls through CallGate.</string>
     <string name="perm_role_unavailable">Call screening role is unavailable on this device.</string>
 
     <string name="perm_contacts_title">Contacts Access</string>
