@@ -1,0 +1,47 @@
+<resources>
+    <string name="app_name">CallFilter</string>
+    <string name="offline_badge">100% Offline</string>
+
+    <string name="status_active_title">Protection Active</string>
+    <string name="status_active_subtitle">Blocking all unknown, private, and hidden numbers. Only saved contacts can ring through.</string>
+
+    <string name="status_paused_title">Protection Paused</string>
+    <string name="status_paused_subtitle_indefinite">Unknown callers are temporarily allowed until you turn protection back on.</string>
+    <string name="status_paused_subtitle_timed">Unknown callers are temporarily allowed for deliveries, cabs, or OTPs.</string>
+    <string name="status_paused_countdown">Auto-resumes in %1$s</string>
+    <string name="status_paused_until_off">Stays paused until turned off</string>
+
+    <string name="status_setup_title">Setup Required</string>
+    <string name="status_setup_subtitle">Grant the required permissions below so CallFilter can screen incoming calls.</string>
+
+    <string name="override_title">Allow Unknown Calls</string>
+    <string name="override_subtitle">Useful when expecting deliveries, ride-hailing drivers, or support callbacks.</string>
+    <string name="override_duration_label">Auto-revert timer</string>
+    <string name="duration_30_mins">30 mins</string>
+    <string name="duration_1_hour">1 hour</string>
+    <string name="duration_until_off">Until turned off</string>
+
+    <string name="permissions_title">Permissions Health</string>
+    <string name="permissions_healthy_badge">All Granted</string>
+    <string name="permissions_action_badge">Action Needed</string>
+
+    <string name="perm_role_title">Default Caller ID &amp; Spam App</string>
+    <string name="perm_role_desc_granted">System call screening role is active.</string>
+    <string name="perm_role_desc_missing">Required so Android routes incoming calls through CallFilter.</string>
+    <string name="perm_role_unavailable">Call screening role is unavailable on this device.</string>
+
+    <string name="perm_contacts_title">Contacts Access</string>
+    <string name="perm_contacts_desc_granted">Saved contacts can ring through normally.</string>
+    <string name="perm_contacts_desc_missing">Required to check whether callers are saved in your contacts.</string>
+
+    <string name="action_enable">Enable</string>
+    <string name="action_allow">Allow</string>
+    <string name="status_granted">Granted</string>
+
+    <string name="blocked_calls_label">Unknown calls blocked</string>
+    <string name="privacy_footer">On-device filtering only • Zero ads • No internet access</string>
+
+    <string name="toast_contacts_granted">Contacts permission granted</string>
+    <string name="toast_contacts_denied">Contacts permission is required to recognize saved contacts</string>
+    <string name="toast_role_unavailable">Call Screening Role is not available on this device</string>
+</resources>

@@ -1,0 +1,47 @@
+package com.example.callfilter.data.preferences
+
+import com.example.callfilter.domain.model.AllowUnknownMode
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class CallFilterSettingsSnapshotTest {
+
+    @Test
+    fun `timed mode is active before expiry and inactive at or after expiry`() {
+        val snapshot = CallFilterSettingsSnapshot(
+            storedMode = AllowUnknownMode.TIMED_30_MIN,
+            expiresAtEpochMs = 1_800_000L,
+            preferredTimedMode = AllowUnknownMode.TIMED_30_MIN,
+            blockedCallsCount = 3,
+            lastBlockedAtEpochMs = 1_000L,
+        )
+
+        val active = snapshot.resolveBypassState(nowEpochMs = 1_000_000L)
+        assertTrue(active.isAllowingUnknown)
+        assertEquals(800_000L, active.remainingMs(1_000_000L))
+
+        val expired = snapshot.resolveBypassState(nowEpochMs = 1_800_000L)
+        assertFalse(expired.isAllowingUnknown)
+        assertEquals(AllowUnknownMode.OFF, expired.mode)
+        assertNull(expired.remainingMs(1_800_000L))
+    }
+
+    @Test
+    fun `until turned off mode stays active without expiry`() {
+        val snapshot = CallFilterSettingsSnapshot(
+            storedMode = AllowUnknownMode.UNTIL_TURNED_OFF,
+            expiresAtEpochMs = null,
+            preferredTimedMode = AllowUnknownMode.UNTIL_TURNED_OFF,
+            blockedCallsCount = 0,
+            lastBlockedAtEpochMs = null,
+        )
+
+        val state = snapshot.resolveBypassState(nowEpochMs = 999_999_999L)
+        assertTrue(state.isAllowingUnknown)
+        assertEquals(AllowUnknownMode.UNTIL_TURNED_OFF, state.mode)
+        assertNull(state.remainingMs(999_999_999L))
+    }
+}
