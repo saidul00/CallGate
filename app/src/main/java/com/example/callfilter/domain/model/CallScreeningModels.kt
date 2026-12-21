@@ -41,6 +41,7 @@ enum class ScreeningDecision(val shouldBlock: Boolean) {
     ALLOW_BYPASS_ACTIVE(shouldBlock = false),
     ALLOW_CONTACT_MATCH(shouldBlock = false),
     ALLOW_MISSING_CONTACTS_PERMISSION(shouldBlock = false),
+    BLOCK_ALL_CALLS_ACTIVE(shouldBlock = true),
     BLOCK_RESTRICTED_OR_UNKNOWN_ID(shouldBlock = true),
     BLOCK_INVALID_OR_EMPTY_HANDLE(shouldBlock = true),
     BLOCK_NOT_IN_CONTACTS(shouldBlock = true),

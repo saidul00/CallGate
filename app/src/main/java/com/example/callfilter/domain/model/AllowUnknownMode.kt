@@ -45,3 +45,18 @@ data class BypassState(
         )
     }
 }
+
+/**
+ * Effective call-screening policy resolved at a specific point in time.
+ */
+data class CallFilterPolicy(
+    val blockAllCalls: Boolean,
+    val bypassState: BypassState,
+) {
+    companion object {
+        val DEFAULT = CallFilterPolicy(
+            blockAllCalls = false,
+            bypassState = BypassState.INACTIVE,
+        )
+    }
+}

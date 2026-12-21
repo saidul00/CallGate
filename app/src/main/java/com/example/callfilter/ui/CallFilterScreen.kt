@@ -23,6 +23,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.rounded.Contacts
 import androidx.compose.material.icons.rounded.GppMaybe
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.PhoneDisabled
 import androidx.compose.material.icons.rounded.PhoneLocked
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Shield
@@ -73,6 +75,7 @@ import java.util.Locale
 fun CallFilterScreen(
     uiState: MainUiState,
     onToggleAllowUnknown: (Boolean) -> Unit,
+    onToggleBlockAllCalls: (Boolean) -> Unit,
     onSelectBypassDuration: (AllowUnknownMode) -> Unit,
     onRequestCallScreeningRole: () -> Unit,
     onRequestContactsPermission: () -> Unit,
@@ -134,6 +137,11 @@ fun CallFilterScreen(
                     onSelectDuration = onSelectBypassDuration,
                 )
 
+                BlockAllCallsCard(
+                    isBlockAllEnabled = uiState.blockAllCalls,
+                    onToggleBlockAllCalls = onToggleBlockAllCalls,
+                )
+
                 PermissionsHealthCard(
                     permissions = uiState.permissions,
                     onRequestCallScreeningRole = onRequestCallScreeningRole,
@@ -158,11 +166,13 @@ private fun ProtectionHeroCard(
     val targetContainerColor = when (uiState.protectionStatus) {
         ProtectionStatus.ACTIVE -> MaterialTheme.colorScheme.primaryContainer
         ProtectionStatus.PAUSED -> MaterialTheme.colorScheme.tertiaryContainer
+        ProtectionStatus.BLOCK_ALL -> MaterialTheme.colorScheme.error
         ProtectionStatus.SETUP_REQUIRED -> MaterialTheme.colorScheme.errorContainer
     }
     val targetContentColor = when (uiState.protectionStatus) {
         ProtectionStatus.ACTIVE -> MaterialTheme.colorScheme.onPrimaryContainer
         ProtectionStatus.PAUSED -> MaterialTheme.colorScheme.onTertiaryContainer
+        ProtectionStatus.BLOCK_ALL -> MaterialTheme.colorScheme.onError
         ProtectionStatus.SETUP_REQUIRED -> MaterialTheme.colorScheme.onErrorContainer
     }
 
@@ -180,12 +190,14 @@ private fun ProtectionHeroCard(
     val icon: ImageVector = when (uiState.protectionStatus) {
         ProtectionStatus.ACTIVE -> Icons.Rounded.VerifiedUser
         ProtectionStatus.PAUSED -> Icons.Rounded.NotificationsActive
+        ProtectionStatus.BLOCK_ALL -> Icons.Rounded.PhoneDisabled
         ProtectionStatus.SETUP_REQUIRED -> Icons.Rounded.GppMaybe
     }
 
     val title = when (uiState.protectionStatus) {
         ProtectionStatus.ACTIVE -> stringResource(R.string.status_active_title)
         ProtectionStatus.PAUSED -> stringResource(R.string.status_paused_title)
+        ProtectionStatus.BLOCK_ALL -> stringResource(R.string.status_block_all_title)
         ProtectionStatus.SETUP_REQUIRED -> stringResource(R.string.status_setup_title)
     }
 
@@ -198,6 +210,7 @@ private fun ProtectionHeroCard(
                 stringResource(R.string.status_paused_subtitle_timed)
             }
         }
+        ProtectionStatus.BLOCK_ALL -> stringResource(R.string.status_block_all_subtitle)
         ProtectionStatus.SETUP_REQUIRED -> stringResource(R.string.status_setup_subtitle)
     }
 
@@ -255,8 +268,17 @@ private fun ProtectionHeroCard(
                 }
             }
 
-            if (uiState.protectionStatus == ProtectionStatus.PAUSED) {
+            if (uiState.protectionStatus == ProtectionStatus.PAUSED ||
+                uiState.protectionStatus == ProtectionStatus.BLOCK_ALL
+            ) {
+                val badgeIcon = if (uiState.protectionStatus == ProtectionStatus.BLOCK_ALL) {
+                    Icons.Rounded.Block
+                } else {
+                    Icons.Rounded.Schedule
+                }
                 val badgeText = when {
+                    uiState.protectionStatus == ProtectionStatus.BLOCK_ALL ->
+                        stringResource(R.string.status_block_all_badge)
                     uiState.bypassState.mode == AllowUnknownMode.UNTIL_TURNED_OFF ->
                         stringResource(R.string.status_paused_until_off)
                     uiState.remainingMillis != null ->
@@ -278,7 +300,7 @@ private fun ProtectionHeroCard(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Rounded.Schedule,
+                                imageVector = badgeIcon,
                                 contentDescription = null,
                                 modifier = Modifier.size(16.dp),
                             )
@@ -413,6 +435,84 @@ private fun AllowUnknownCard(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun BlockAllCallsCard(
+    isBlockAllEnabled: Boolean,
+    onToggleBlockAllCalls: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val containerColor by animateColorAsState(
+        targetValue = if (isBlockAllEnabled) {
+            MaterialTheme.colorScheme.errorContainer
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        },
+        animationSpec = tween(durationMillis = 220),
+        label = "blockAllCardColor",
+    )
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .toggleable(
+                    value = isBlockAllEnabled,
+                    role = Role.Switch,
+                    onValueChange = onToggleBlockAllCalls,
+                )
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.block_all_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (isBlockAllEnabled) {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+                )
+                Text(
+                    text = stringResource(R.string.block_all_subtitle),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = if (isBlockAllEnabled) {
+                        MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.85f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
+
+            Switch(
+                checked = isBlockAllEnabled,
+                onCheckedChange = null,
+                colors = SwitchDefaults.colors(
+                    checkedThumbColor = MaterialTheme.colorScheme.onError,
+                    checkedTrackColor = MaterialTheme.colorScheme.error,
+                    checkedIconColor = MaterialTheme.colorScheme.error,
+                ),
+                thumbContent = {
+                    Icon(
+                        imageVector = if (isBlockAllEnabled) Icons.Rounded.Block else Icons.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                },
+            )
         }
     }
 }
@@ -650,6 +750,33 @@ private fun CallFilterScreenActivePreview() {
                 isLoaded = true,
             ),
             onToggleAllowUnknown = {},
+            onToggleBlockAllCalls = {},
+            onSelectBypassDuration = {},
+            onRequestCallScreeningRole = {},
+            onRequestContactsPermission = {},
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CallFilterScreenBlockAllPreview() {
+    CallFilterTheme(dynamicColor = false) {
+        CallFilterScreen(
+            uiState = MainUiState(
+                permissions = PermissionsSnapshot(
+                    hasContactsPermission = true,
+                    hasCallScreeningRole = true,
+                    isCallScreeningRoleAvailable = true,
+                ),
+                blockAllCalls = true,
+                bypassState = BypassState.INACTIVE,
+                selectedBypassDuration = AllowUnknownMode.TIMED_30_MIN,
+                blockedCallsCount = 58,
+                isLoaded = true,
+            ),
+            onToggleAllowUnknown = {},
+            onToggleBlockAllCalls = {},
             onSelectBypassDuration = {},
             onRequestCallScreeningRole = {},
             onRequestContactsPermission = {},
@@ -679,6 +806,7 @@ private fun CallFilterScreenPausedPreview() {
                 isLoaded = true,
             ),
             onToggleAllowUnknown = {},
+            onToggleBlockAllCalls = {},
             onSelectBypassDuration = {},
             onRequestCallScreeningRole = {},
             onRequestContactsPermission = {},

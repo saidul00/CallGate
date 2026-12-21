@@ -9,6 +9,7 @@ Expecting a food delivery, ride-hailing cab, or customer support callback? Flip 
 ## Why CallGate?
 
 - **Blocks Unknown & Hidden Callers:** Stops unsaved numbers, private numbers, and withheld caller IDs before your phone even rings.
+- **Block All Calls Mode:** Need total quiet? Flip on **Block All Calls** to reject every incoming call — even from saved contacts (emergency calls are always allowed).
 - **One-Tap Delivery & Cab Mode:** Temporarily pause blocking with an automatic timer so you never miss a delivery or forget to re-enable protection.
 - **100% Offline & Private:** CallGate has **no internet permission**, **zero ads**, **no accounts**, and **zero tracking**. Your contacts and call history never leave your phone.
 - **Clean Material You Design:** Matches your Android wallpaper colors and supports both Light and Dark mode.
@@ -21,11 +22,11 @@ You don't need to know anything about coding or GitHub to install CallGate. Just
 
 ### Step 1: Download the App File (`.apk`)
 1. On this page, look for the **Releases** section (on a phone, scroll down slightly below the file list, or tap **Releases** on the right/bottom).
-2. Tap the latest version (for example, **v1.1.1**).
-3. Under **Assets**, tap **`CallGate-v1.1.1.apk`** to download it to your phone.
+2. Tap the latest version (for example, **v1.1.2**).
+3. Under **Assets**, tap **`CallGate-v1.1.2.apk`** to download it to your phone.
 
 ### Step 2: Allow Installation on Your Phone
-1. Once the download finishes, tap the downloaded **`CallGate-v1.1.1.apk`** file (from your notification bar or your **Files / Downloads** app).
+1. Once the download finishes, tap the downloaded **`CallGate-v1.1.2.apk`** file (from your notification bar or your **Files / Downloads** app).
 2. If Android asks for permission to install apps from your browser (for example, *"For your security, your phone currently isn't allowed to install unknown apps from this source"*):
    - Tap **Settings**.
    - Turn on **Allow from this source**.

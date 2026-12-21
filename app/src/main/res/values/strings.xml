@@ -11,6 +11,10 @@
     <string name="status_paused_countdown">Auto-resumes in %1$s</string>
     <string name="status_paused_until_off">Stays paused until turned off</string>
 
+    <string name="status_block_all_title">Blocking All Calls</string>
+    <string name="status_block_all_subtitle">Every incoming call — including saved contacts — is being silenced and rejected.</string>
+    <string name="status_block_all_badge">Total silence • Emergency calls allowed</string>
+
     <string name="status_setup_title">Setup Required</string>
     <string name="status_setup_subtitle">Grant the required permissions below so CallGate can screen incoming calls.</string>
 
@@ -20,6 +24,9 @@
     <string name="duration_30_mins">30 mins</string>
     <string name="duration_1_hour">1 hour</string>
     <string name="duration_until_off">Until turned off</string>
+
+    <string name="block_all_title">Block All Calls</string>
+    <string name="block_all_subtitle">Reject every incoming call, even from saved contacts. Turns off Allow Unknown Calls.</string>
 
     <string name="permissions_title">Permissions Health</string>
     <string name="permissions_healthy_badge">All Granted</string>
@@ -38,7 +45,7 @@
     <string name="action_allow">Allow</string>
     <string name="status_granted">Granted</string>
 
-    <string name="blocked_calls_label">Unknown calls blocked</string>
+    <string name="blocked_calls_label">Calls blocked</string>
     <string name="privacy_footer">On-device filtering only • Zero ads • No internet access</string>
 
     <string name="toast_contacts_granted">Contacts permission granted</string>

@@ -69,6 +69,7 @@ class MainActivity : ComponentActivity() {
                 CallFilterScreen(
                     uiState = uiState,
                     onToggleAllowUnknown = viewModel::onToggleAllowUnknown,
+                    onToggleBlockAllCalls = viewModel::onToggleBlockAllCalls,
                     onSelectBypassDuration = viewModel::onSelectBypassDuration,
                     onRequestCallScreeningRole = ::requestCallScreeningRole,
                     onRequestContactsPermission = ::requestContactsPermission,

@@ -3,6 +3,7 @@ package com.example.callfilter.domain.usecase
 import com.example.callfilter.domain.model.AllowUnknownMode
 import com.example.callfilter.domain.model.BypassState
 import com.example.callfilter.domain.model.CallDirection
+import com.example.callfilter.domain.model.CallFilterPolicy
 import com.example.callfilter.domain.model.HandlePresentation
 import com.example.callfilter.domain.model.IncomingCallMetadata
 import com.example.callfilter.domain.model.ScreeningDecision
@@ -15,14 +16,26 @@ import org.junit.Test
 class EvaluateIncomingCallUseCaseTest {
 
     private class FakeConfigReader(
+        private var blockAllCalls: Boolean = false,
         private var state: BypassState = BypassState.INACTIVE,
     ) : CallFilterConfigReader {
-        override suspend fun getActiveBypassState(nowEpochMs: Long): BypassState {
-            val expiresAt = state.expiresAtEpochMs
-            if (state.isAllowingUnknown && expiresAt != null && nowEpochMs >= expiresAt) {
-                return BypassState.INACTIVE
+        override suspend fun getActivePolicy(nowEpochMs: Long): CallFilterPolicy {
+            if (blockAllCalls) {
+                return CallFilterPolicy(
+                    blockAllCalls = true,
+                    bypassState = BypassState.INACTIVE,
+                )
             }
-            return state
+            val expiresAt = state.expiresAtEpochMs
+            val effectiveBypass = if (state.isAllowingUnknown && expiresAt != null && nowEpochMs >= expiresAt) {
+                BypassState.INACTIVE
+            } else {
+                state
+            }
+            return CallFilterPolicy(
+                blockAllCalls = false,
+                bypassState = effectiveBypass,
+            )
         }
     }
 
@@ -38,7 +51,7 @@ class EvaluateIncomingCallUseCaseTest {
     @Test
     fun `outgoing calls are always allowed`() = runTest {
         val useCase = EvaluateIncomingCallUseCase(
-            configReader = FakeConfigReader(),
+            configReader = FakeConfigReader(blockAllCalls = true),
             contactsLookup = FakeContactsLookup(),
         )
 
@@ -56,9 +69,9 @@ class EvaluateIncomingCallUseCaseTest {
     }
 
     @Test
-    fun `emergency calls are always allowed`() = runTest {
+    fun `emergency calls are always allowed even when block all calls is active`() = runTest {
         val useCase = EvaluateIncomingCallUseCase(
-            configReader = FakeConfigReader(),
+            configReader = FakeConfigReader(blockAllCalls = true),
             contactsLookup = FakeContactsLookup(),
         )
 
@@ -74,6 +87,39 @@ class EvaluateIncomingCallUseCaseTest {
 
         assertEquals(ScreeningDecision.ALLOW_EMERGENCY, decision)
         assertFalse(decision.shouldBlock)
+    }
+
+    @Test
+    fun `block all calls blocks known contacts unknown numbers and even when contacts permission is missing`() = runTest {
+        val useCase = EvaluateIncomingCallUseCase(
+            configReader = FakeConfigReader(blockAllCalls = true),
+            contactsLookup = FakeContactsLookup(
+                permissionGranted = false,
+                knownNumbers = setOf("+919876543210"),
+            ),
+        )
+
+        val knownContactDecision = useCase.evaluate(
+            metadata = IncomingCallMetadata(
+                direction = CallDirection.INCOMING,
+                rawHandle = "tel:+919876543210",
+                handlePresentation = HandlePresentation.ALLOWED,
+            ),
+            nowEpochMs = 1_000L,
+        )
+        assertEquals(ScreeningDecision.BLOCK_ALL_CALLS_ACTIVE, knownContactDecision)
+        assertTrue(knownContactDecision.shouldBlock)
+
+        val unknownDecision = useCase.evaluate(
+            metadata = IncomingCallMetadata(
+                direction = CallDirection.INCOMING,
+                rawHandle = "tel:+919999999999",
+                handlePresentation = HandlePresentation.ALLOWED,
+            ),
+            nowEpochMs = 1_000L,
+        )
+        assertEquals(ScreeningDecision.BLOCK_ALL_CALLS_ACTIVE, unknownDecision)
+        assertTrue(unknownDecision.shouldBlock)
     }
 
     @Test

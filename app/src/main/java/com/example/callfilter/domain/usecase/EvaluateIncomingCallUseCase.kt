@@ -1,14 +1,14 @@
 package com.example.callfilter.domain.usecase
 
-import com.example.callfilter.domain.model.BypassState
 import com.example.callfilter.domain.model.CallDirection
+import com.example.callfilter.domain.model.CallFilterPolicy
 import com.example.callfilter.domain.model.HandlePresentation
 import com.example.callfilter.domain.model.IncomingCallMetadata
 import com.example.callfilter.domain.model.ScreeningDecision
 import com.example.callfilter.domain.phone.PhoneNumberNormalizer
 
 interface CallFilterConfigReader {
-    suspend fun getActiveBypassState(nowEpochMs: Long): BypassState
+    suspend fun getActivePolicy(nowEpochMs: Long): CallFilterPolicy
 }
 
 interface ContactsLookup {
@@ -35,8 +35,12 @@ class EvaluateIncomingCallUseCase(
             return ScreeningDecision.ALLOW_EMERGENCY
         }
 
-        val bypassState = configReader.getActiveBypassState(nowEpochMs)
-        if (bypassState.isAllowingUnknown) {
+        val policy = configReader.getActivePolicy(nowEpochMs)
+        if (policy.blockAllCalls) {
+            return ScreeningDecision.BLOCK_ALL_CALLS_ACTIVE
+        }
+
+        if (policy.bypassState.isAllowingUnknown) {
             return ScreeningDecision.ALLOW_BYPASS_ACTIVE
         }
 

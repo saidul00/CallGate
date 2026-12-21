@@ -44,4 +44,20 @@ class CallFilterSettingsSnapshotTest {
         assertEquals(AllowUnknownMode.UNTIL_TURNED_OFF, state.mode)
         assertNull(state.remainingMs(999_999_999L))
     }
+
+    @Test
+    fun `block all calls overrides bypass state in resolved policy`() {
+        val snapshot = CallFilterSettingsSnapshot(
+            blockAllCalls = true,
+            storedMode = AllowUnknownMode.UNTIL_TURNED_OFF,
+            expiresAtEpochMs = null,
+            preferredTimedMode = AllowUnknownMode.TIMED_30_MIN,
+            blockedCallsCount = 5,
+            lastBlockedAtEpochMs = 2_000L,
+        )
+
+        val policy = snapshot.resolvePolicy(nowEpochMs = 3_000L)
+        assertTrue(policy.blockAllCalls)
+        assertFalse(policy.bypassState.isAllowingUnknown)
+    }
 }

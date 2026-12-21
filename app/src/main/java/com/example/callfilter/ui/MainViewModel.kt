@@ -55,12 +55,13 @@ class MainViewModel(
         permissionsState,
         tickerNowMs,
     ) { settings, permissions, nowMs ->
-        val bypassState = settings.resolveBypassState(nowMs)
+        val policy = settings.resolvePolicy(nowMs)
         MainUiState(
             permissions = permissions,
-            bypassState = bypassState,
+            blockAllCalls = policy.blockAllCalls,
+            bypassState = policy.bypassState,
             selectedBypassDuration = settings.preferredTimedMode,
-            remainingMillis = bypassState.remainingMs(nowMs),
+            remainingMillis = policy.bypassState.remainingMs(nowMs),
             blockedCallsCount = settings.blockedCallsCount,
             isLoaded = true,
         )
@@ -72,6 +73,12 @@ class MainViewModel(
 
     fun refreshPermissions() {
         permissionsState.value = permissionStatusProvider.getSnapshot()
+    }
+
+    fun onToggleBlockAllCalls(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setBlockAllCalls(enabled)
+        }
     }
 
     fun onToggleAllowUnknown(enabled: Boolean) {
