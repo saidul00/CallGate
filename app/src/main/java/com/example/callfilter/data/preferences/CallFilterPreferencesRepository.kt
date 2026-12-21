@@ -14,6 +14,7 @@ import androidx.datastore.preferences.preferencesDataStore
 import com.example.callfilter.domain.model.AllowUnknownMode
 import com.example.callfilter.domain.model.BypassState
 import com.example.callfilter.domain.model.CallFilterPolicy
+import com.example.callfilter.domain.model.ScreeningMode
 import com.example.callfilter.domain.usecase.CallFilterConfigReader
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -33,6 +34,7 @@ private val Context.callFilterDataStore: DataStore<Preferences> by preferencesDa
 
 data class CallFilterSettingsSnapshot(
     val blockAllCalls: Boolean = false,
+    val onlyAllowUnsaved: Boolean = false,
     val storedMode: AllowUnknownMode,
     val expiresAtEpochMs: Long?,
     val preferredTimedMode: AllowUnknownMode,
@@ -40,7 +42,7 @@ data class CallFilterSettingsSnapshot(
     val lastBlockedAtEpochMs: Long?,
 ) {
     fun resolveBypassState(nowEpochMs: Long): BypassState {
-        if (blockAllCalls) return BypassState.INACTIVE
+        if (blockAllCalls || onlyAllowUnsaved) return BypassState.INACTIVE
         return when (storedMode) {
             AllowUnknownMode.OFF -> BypassState.INACTIVE
             AllowUnknownMode.UNTIL_TURNED_OFF -> BypassState(
@@ -68,13 +70,20 @@ data class CallFilterSettingsSnapshot(
     fun resolvePolicy(nowEpochMs: Long): CallFilterPolicy {
         if (blockAllCalls) {
             return CallFilterPolicy(
-                blockAllCalls = true,
+                mode = ScreeningMode.BLOCK_ALL,
                 bypassState = BypassState.INACTIVE,
             )
         }
+        if (onlyAllowUnsaved) {
+            return CallFilterPolicy(
+                mode = ScreeningMode.UNSAVED_ONLY,
+                bypassState = BypassState.INACTIVE,
+            )
+        }
+        val bypass = resolveBypassState(nowEpochMs)
         return CallFilterPolicy(
-            blockAllCalls = false,
-            bypassState = resolveBypassState(nowEpochMs),
+            mode = if (bypass.isAllowingUnknown) ScreeningMode.ALLOW_ALL else ScreeningMode.CONTACTS_ONLY,
+            bypassState = bypass,
         )
     }
 }
@@ -103,6 +112,18 @@ class CallFilterPreferencesRepository(
         dataStore.edit { prefs ->
             prefs[KEY_BLOCK_ALL_CALLS] = enabled
             if (enabled) {
+                prefs[KEY_ONLY_ALLOW_UNSAVED] = false
+                prefs[KEY_ALLOW_MODE] = AllowUnknownMode.OFF.storageKey
+                prefs.remove(KEY_EXPIRES_AT_EPOCH_MS)
+            }
+        }
+    }
+
+    suspend fun setOnlyAllowUnsaved(enabled: Boolean) {
+        dataStore.edit { prefs ->
+            prefs[KEY_ONLY_ALLOW_UNSAVED] = enabled
+            if (enabled) {
+                prefs[KEY_BLOCK_ALL_CALLS] = false
                 prefs[KEY_ALLOW_MODE] = AllowUnknownMode.OFF.storageKey
                 prefs.remove(KEY_EXPIRES_AT_EPOCH_MS)
             }
@@ -120,6 +141,7 @@ class CallFilterPreferencesRepository(
                 }
                 AllowUnknownMode.UNTIL_TURNED_OFF -> {
                     prefs[KEY_BLOCK_ALL_CALLS] = false
+                    prefs[KEY_ONLY_ALLOW_UNSAVED] = false
                     prefs.remove(KEY_EXPIRES_AT_EPOCH_MS)
                     prefs[KEY_PREFERRED_BYPASS_MODE] = mode.storageKey
                 }
@@ -128,6 +150,7 @@ class CallFilterPreferencesRepository(
                 -> {
                     val durationMs = mode.duration?.inWholeMilliseconds ?: 0L
                     prefs[KEY_BLOCK_ALL_CALLS] = false
+                    prefs[KEY_ONLY_ALLOW_UNSAVED] = false
                     prefs[KEY_EXPIRES_AT_EPOCH_MS] = nowEpochMs + durationMs
                     prefs[KEY_PREFERRED_BYPASS_MODE] = mode.storageKey
                 }
@@ -186,6 +209,7 @@ class CallFilterPreferencesRepository(
 
         return CallFilterSettingsSnapshot(
             blockAllCalls = this[KEY_BLOCK_ALL_CALLS] ?: false,
+            onlyAllowUnsaved = this[KEY_ONLY_ALLOW_UNSAVED] ?: false,
             storedMode = resolvedMode,
             expiresAtEpochMs = this[KEY_EXPIRES_AT_EPOCH_MS],
             preferredTimedMode = preferredMode,
@@ -196,6 +220,7 @@ class CallFilterPreferencesRepository(
 
     companion object {
         private val KEY_BLOCK_ALL_CALLS = booleanPreferencesKey("block_all_calls")
+        private val KEY_ONLY_ALLOW_UNSAVED = booleanPreferencesKey("only_allow_unsaved")
         private val KEY_ALLOW_MODE = stringPreferencesKey("allow_unknown_mode")
         private val KEY_EXPIRES_AT_EPOCH_MS = longPreferencesKey("allow_unknown_expires_at_ms")
         private val KEY_PREFERRED_BYPASS_MODE = stringPreferencesKey("preferred_bypass_mode")

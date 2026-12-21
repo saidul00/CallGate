@@ -5,6 +5,7 @@ import com.example.callfilter.domain.model.CallFilterPolicy
 import com.example.callfilter.domain.model.HandlePresentation
 import com.example.callfilter.domain.model.IncomingCallMetadata
 import com.example.callfilter.domain.model.ScreeningDecision
+import com.example.callfilter.domain.model.ScreeningMode
 import com.example.callfilter.domain.phone.PhoneNumberNormalizer
 
 interface CallFilterConfigReader {
@@ -36,14 +37,24 @@ class EvaluateIncomingCallUseCase(
         }
 
         val policy = configReader.getActivePolicy(nowEpochMs)
-        if (policy.blockAllCalls) {
-            return ScreeningDecision.BLOCK_ALL_CALLS_ACTIVE
+        return when (policy.mode) {
+            ScreeningMode.BLOCK_ALL -> ScreeningDecision.BLOCK_ALL_CALLS_ACTIVE
+            ScreeningMode.ALLOW_ALL -> ScreeningDecision.ALLOW_BYPASS_ACTIVE
+            ScreeningMode.CONTACTS_ONLY -> evaluateWithContacts(
+                metadata = metadata,
+                allowContacts = true,
+            )
+            ScreeningMode.UNSAVED_ONLY -> evaluateWithContacts(
+                metadata = metadata,
+                allowContacts = false,
+            )
         }
+    }
 
-        if (policy.bypassState.isAllowingUnknown) {
-            return ScreeningDecision.ALLOW_BYPASS_ACTIVE
-        }
-
+    private suspend fun evaluateWithContacts(
+        metadata: IncomingCallMetadata,
+        allowContacts: Boolean,
+    ): ScreeningDecision {
         if (metadata.handlePresentation != HandlePresentation.ALLOWED) {
             return ScreeningDecision.BLOCK_RESTRICTED_OR_UNKNOWN_ID
         }
@@ -55,10 +66,19 @@ class EvaluateIncomingCallUseCase(
             return ScreeningDecision.ALLOW_MISSING_CONTACTS_PERMISSION
         }
 
-        return if (contactsLookup.isContact(extractedHandle)) {
-            ScreeningDecision.ALLOW_CONTACT_MATCH
+        val isSavedContact = contactsLookup.isContact(extractedHandle)
+        return if (allowContacts) {
+            if (isSavedContact) {
+                ScreeningDecision.ALLOW_CONTACT_MATCH
+            } else {
+                ScreeningDecision.BLOCK_NOT_IN_CONTACTS
+            }
         } else {
-            ScreeningDecision.BLOCK_NOT_IN_CONTACTS
+            if (isSavedContact) {
+                ScreeningDecision.BLOCK_SAVED_CONTACT
+            } else {
+                ScreeningDecision.ALLOW_UNSAVED_NUMBER
+            }
         }
     }
 }

@@ -47,15 +47,25 @@ data class BypassState(
 }
 
 /**
+ * Mutually exclusive active screening mode for incoming calls.
+ */
+enum class ScreeningMode {
+    CONTACTS_ONLY,
+    ALLOW_ALL,
+    BLOCK_ALL,
+    UNSAVED_ONLY,
+}
+
+/**
  * Effective call-screening policy resolved at a specific point in time.
  */
 data class CallFilterPolicy(
-    val blockAllCalls: Boolean,
+    val mode: ScreeningMode,
     val bypassState: BypassState,
 ) {
     companion object {
         val DEFAULT = CallFilterPolicy(
-            blockAllCalls = false,
+            mode = ScreeningMode.CONTACTS_ONLY,
             bypassState = BypassState.INACTIVE,
         )
     }

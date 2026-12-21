@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
                     uiState = uiState,
                     onToggleAllowUnknown = viewModel::onToggleAllowUnknown,
                     onToggleBlockAllCalls = viewModel::onToggleBlockAllCalls,
+                    onToggleOnlyAllowUnsaved = viewModel::onToggleOnlyAllowUnsaved,
                     onSelectBypassDuration = viewModel::onSelectBypassDuration,
                     onRequestCallScreeningRole = ::requestCallScreeningRole,
                     onRequestContactsPermission = ::requestContactsPermission,

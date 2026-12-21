@@ -58,7 +58,7 @@ class MainViewModel(
         val policy = settings.resolvePolicy(nowMs)
         MainUiState(
             permissions = permissions,
-            blockAllCalls = policy.blockAllCalls,
+            screeningMode = policy.mode,
             bypassState = policy.bypassState,
             selectedBypassDuration = settings.preferredTimedMode,
             remainingMillis = policy.bypassState.remainingMs(nowMs),
@@ -78,6 +78,12 @@ class MainViewModel(
     fun onToggleBlockAllCalls(enabled: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setBlockAllCalls(enabled)
+        }
+    }
+
+    fun onToggleOnlyAllowUnsaved(enabled: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setOnlyAllowUnsaved(enabled)
         }
     }
 

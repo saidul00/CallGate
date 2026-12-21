@@ -7,6 +7,7 @@ import com.example.callfilter.domain.model.CallFilterPolicy
 import com.example.callfilter.domain.model.HandlePresentation
 import com.example.callfilter.domain.model.IncomingCallMetadata
 import com.example.callfilter.domain.model.ScreeningDecision
+import com.example.callfilter.domain.model.ScreeningMode
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,13 +17,13 @@ import org.junit.Test
 class EvaluateIncomingCallUseCaseTest {
 
     private class FakeConfigReader(
-        private var blockAllCalls: Boolean = false,
+        private var mode: ScreeningMode = ScreeningMode.CONTACTS_ONLY,
         private var state: BypassState = BypassState.INACTIVE,
     ) : CallFilterConfigReader {
         override suspend fun getActivePolicy(nowEpochMs: Long): CallFilterPolicy {
-            if (blockAllCalls) {
+            if (mode == ScreeningMode.BLOCK_ALL || mode == ScreeningMode.UNSAVED_ONLY) {
                 return CallFilterPolicy(
-                    blockAllCalls = true,
+                    mode = mode,
                     bypassState = BypassState.INACTIVE,
                 )
             }
@@ -33,7 +34,7 @@ class EvaluateIncomingCallUseCaseTest {
                 state
             }
             return CallFilterPolicy(
-                blockAllCalls = false,
+                mode = if (effectiveBypass.isAllowingUnknown) ScreeningMode.ALLOW_ALL else ScreeningMode.CONTACTS_ONLY,
                 bypassState = effectiveBypass,
             )
         }
@@ -51,7 +52,7 @@ class EvaluateIncomingCallUseCaseTest {
     @Test
     fun `outgoing calls are always allowed`() = runTest {
         val useCase = EvaluateIncomingCallUseCase(
-            configReader = FakeConfigReader(blockAllCalls = true),
+            configReader = FakeConfigReader(mode = ScreeningMode.BLOCK_ALL),
             contactsLookup = FakeContactsLookup(),
         )
 
@@ -71,7 +72,7 @@ class EvaluateIncomingCallUseCaseTest {
     @Test
     fun `emergency calls are always allowed even when block all calls is active`() = runTest {
         val useCase = EvaluateIncomingCallUseCase(
-            configReader = FakeConfigReader(blockAllCalls = true),
+            configReader = FakeConfigReader(mode = ScreeningMode.BLOCK_ALL),
             contactsLookup = FakeContactsLookup(),
         )
 
@@ -92,7 +93,7 @@ class EvaluateIncomingCallUseCaseTest {
     @Test
     fun `block all calls blocks known contacts unknown numbers and even when contacts permission is missing`() = runTest {
         val useCase = EvaluateIncomingCallUseCase(
-            configReader = FakeConfigReader(blockAllCalls = true),
+            configReader = FakeConfigReader(mode = ScreeningMode.BLOCK_ALL),
             contactsLookup = FakeContactsLookup(
                 permissionGranted = false,
                 knownNumbers = setOf("+919876543210"),
@@ -120,6 +121,47 @@ class EvaluateIncomingCallUseCaseTest {
         )
         assertEquals(ScreeningDecision.BLOCK_ALL_CALLS_ACTIVE, unknownDecision)
         assertTrue(unknownDecision.shouldBlock)
+    }
+
+    @Test
+    fun `unsaved only mode allows unsaved numbers and blocks saved contacts and restricted handles`() = runTest {
+        val useCase = EvaluateIncomingCallUseCase(
+            configReader = FakeConfigReader(mode = ScreeningMode.UNSAVED_ONLY),
+            contactsLookup = FakeContactsLookup(knownNumbers = setOf("+919876543210")),
+        )
+
+        val unsavedAllowed = useCase.evaluate(
+            metadata = IncomingCallMetadata(
+                direction = CallDirection.INCOMING,
+                rawHandle = "tel:+919999999999",
+                handlePresentation = HandlePresentation.ALLOWED,
+            ),
+            nowEpochMs = 1_000L,
+        )
+        assertEquals(ScreeningDecision.ALLOW_UNSAVED_NUMBER, unsavedAllowed)
+        assertFalse(unsavedAllowed.shouldBlock)
+
+        val savedBlocked = useCase.evaluate(
+            metadata = IncomingCallMetadata(
+                direction = CallDirection.INCOMING,
+                rawHandle = "tel:+919876543210",
+                handlePresentation = HandlePresentation.ALLOWED,
+            ),
+            nowEpochMs = 1_000L,
+        )
+        assertEquals(ScreeningDecision.BLOCK_SAVED_CONTACT, savedBlocked)
+        assertTrue(savedBlocked.shouldBlock)
+
+        val restrictedBlocked = useCase.evaluate(
+            metadata = IncomingCallMetadata(
+                direction = CallDirection.INCOMING,
+                rawHandle = null,
+                handlePresentation = HandlePresentation.RESTRICTED,
+            ),
+            nowEpochMs = 1_000L,
+        )
+        assertEquals(ScreeningDecision.BLOCK_RESTRICTED_OR_UNKNOWN_ID, restrictedBlocked)
+        assertTrue(restrictedBlocked.shouldBlock)
     }
 
     @Test
